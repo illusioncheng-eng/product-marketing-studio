@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<!--
+MIT License
+
+Copyright (c) 2026 illusioncheng-eng
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>商品海报 · 本地排版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#202e29;background:#f6f5f0;font:15px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1080px;margin:auto;padding:32px}header,.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px}header{margin-bottom:24px}h1{font:600 28px/1.4 "Songti SC","SimSun",serif;letter-spacing:1px;margin:0 0 5px}small,p{font-size:13px;color:#57665e;margin:0}.tag{font-size:12px;letter-spacing:1.3px;color:#155948;border:1px solid #99baae;padding:5px 10px;border-radius:6px;white-space:nowrap}
+section{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}article{background:white;border-radius:16px;padding:24px;border:1px solid #e0e3da}label{display:block;font-size:14px;font-weight:500;margin-bottom:14px}input,select,textarea,button{font:inherit}input:not([type=checkbox]),select,textarea{background:#fafbf8;display:block;border:1px solid #d5dcd4;border-radius:7px;width:100%;padding:9px 11px;color:#22322a;margin-top:5px;outline-color:#358877}input[type=file]{font-size:13px}input[type=checkbox]{accent-color:#156653}textarea{resize:vertical;line-height:1.5}button,input::file-selector-button{border:0;padding:8px 12px;border-radius:6px;background:#e3eee8;color:#194d3d;font-weight:550;cursor:pointer}input::file-selector-button{margin-right:8px}button#save{color:#fff;background:#145744;font-size:16px;width:100%;padding:13px}button#save:disabled{background:#e2e7e2;color:#6e7c74;cursor:not-allowed}.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.preview{position:sticky;top:18px}canvas{width:100%;height:auto;display:block;border-radius:13px;box-shadow:0 12px 35px #3c514719;background:#eeeae0}.below{margin:16px 0 8px;color:#48574e;min-height:25px}details{border-top:1px solid #dce1dc;padding:12px 0}summary{cursor:pointer;font-weight:600}details label{margin-top:10px}#state{font-weight:600;color:#754221}#state.ready{color:#16684f}.check{font-weight:400;font-size:13px;margin:8px 0 12px}.foot{margin-top:12px}a{color:inherit}
+@media(max-width:720px){main{padding:16px}section{grid-template-columns:1fr;gap:18px}.preview{position:static}h1{font-size:23px}article{padding:17px}header{gap:4px}.tag{letter-spacing:0;font-size:11px}.pair{gap:9px}}
+</style>
+<main>
+<header><div><h1>商品海报排版</h1><p>选择一张无字场景图，给这件商品一个具体的时刻。</p></div><span class="tag">本地处理 · 不上传</span></header>
+<section>
+<article>
+<label>场景原图 · 建议 3∶4 竖图<input type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>
+<div class="pair"><label>文字配色<select id="tone"><option value="day">浅背景 · 深色标题</option><option value="night">深背景 · 浅色标题</option></select></label>
+<label>海报用途<select id="mode"><option value="teaser">预热 · 无价无码</option><option value="price">销售 · 仅标价</option><option value="sale">销售 · 原码</option></select></label></div>
+<label>标题 · 最多两行<textarea id="headline" rows="2" maxlength="44" placeholder="进站前，&#10;先喝一口"></textarea></label>
+<label>副标题 · 选填<input id="sub" maxlength="36" placeholder="留出一小段不赶时间的早晨"></label>
+<label>商品名<input id="name" maxlength="32" placeholder="翻盖随行杯"></label>
+<label>规格或卖点<input id="spec" maxlength="42" placeholder="360 mL · 翻盖设计"></label>
+<div id="retail" hidden>
+<label>核实后的售价（元）<input id="price" inputmode="decimal" placeholder="带码版可留空"></label>
+<label id="codeInput">同款独立商品码 · 160 至 360 像素方形 PNG<input type="file" accept="image/png" id="code"></label>
+<label class="check"><input type="checkbox" id="verified"> 我已核对当日渠道、规格、在售状态和本次展示的售价或原码归属。</label>
+</div>
+<details><summary>品牌标识与内容说明</summary>
+<label>原始 Logo · 可选<input type="file" accept="image/png,image/jpeg,image/webp" id="logo"></label>
+<label>内容说明 · 按真实来源填写<input id="disclosure" value="广告" maxlength="28"></label>
+<p>若使用生成场景或人物，请注明实际制作方式。换到深色背景时请检查原标识是否清晰。</p>
+</details>
+<div class="hrow"><p>中间裁切铺满画面，原文件不变。</p><button type="button" id="clear">重置</button></div>
+</article>
+<div class="preview">
+<canvas id="page" width="1080" height="1440" aria-label="竖版海报预览"></canvas>
+<div class="below"><p role="status" aria-live="polite" id="state"></p></div>
+<button type="button" disabled id="save">保存 PNG 原图</button>
+<p class="foot">1080 × 1440 像素 · 请检查裁切、文字、商品外观与授权。带码图需用对应应用实扫原图和转发图。</p>
+</div>
+</section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), val=id=>$(id).value.trim();
+const page=$('page'), ctx=page.getContext('2d',{willReadFrequently:true});
+const pictures={}, loading=new Set(), errors={}, versions={};
+const family='"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+function text(s,x,y,w,max,min,color,strong=true,serif=false){
+ if(!s)return;
+ if(/[\r\n]/.test(s))throw Error('请把单行字段中的换行移走。');
+ let fs=max;
+ for(;fs>=min;fs--){
+   ctx.font=(strong?'600 ':'400 ')+fs+'px '+(serif?'"Songti SC","SimSun",serif':family);
+   if(ctx.measureText(s).width<=w)break;
+ }
+ if(fs<min)throw Error('文字放不下，请缩短“'+s.slice(0,7)+'…”');
+ ctx.fillStyle=color;ctx.fillText(s,x,y);
+}
+function imageFile(id){
+ const f=$(id).files[0];const version=versions[id]=(versions[id]||0)+1;
+ delete pictures[id];delete errors[id];loading.delete(id);$('verified').checked=false;
+ if(!f){render();return}
+ const valid=id==='code'?f.type==='image/png':['image/png','image/jpeg','image/webp'].includes(f.type);
+ if(!valid||f.size>30*1024*1024){errors[id]='格式不符或单张超过 30 MB。';render();return}
+ const im=new Image(), url=URL.createObjectURL(f);loading.add(id);render();
+ const done=ok=>{
+  URL.revokeObjectURL(url);if(versions[id]!==version)return;
+  loading.delete(id);
+  if(!ok||im.naturalWidth*im.naturalHeight>60000000)errors[id]='图片无法读取或超过 6000 万像素。';
+  else pictures[id]=im;render();
+ };
+ im.onload=()=>done(true);im.onerror=()=>done(false);im.src=url;
+}
+function exactCode(pic,w,x,y){
+ const src=document.createElement('canvas');src.width=src.height=w;
+ const a=src.getContext('2d');a.fillStyle='#fff';a.fillRect(0,0,w,w);a.drawImage(pic,0,0);
+ ctx.fillStyle='#fff';ctx.fillRect(x-9,y-9,w+18,w+18);ctx.drawImage(src,x,y);
+ const before=a.getImageData(0,0,w,w).data,after=ctx.getImageData(x,y,w,w).data;
+ let light=0,dark=0;
+ for(let i=0;i<before.length;i+=4){
+  if(before[i]<95)dark++;if(before[i]>205)light++;
+  for(let j=0;j<3;j++)if(before[i+j]!==after[i+j])throw Error('码面像素发生变化，已停止导出。');
+ }
+ if(light<w*w*.1||dark<w*w*.02)throw Error('码面对比度不足，请检查原码。');
+}
+function render(){
+ const mode=val('mode'), sale=mode!=='teaser', useCode=mode==='sale';
+ $('retail').hidden=!sale;$('codeInput').hidden=!useCode;
+ const status=$('state');status.className='';$('save').disabled=true;
+ ctx.fillStyle='#e9e8dd';ctx.fillRect(0,0,1080,1440);
+ try{
+ const relevant=['photo','logo',...(useCode?['code']:[])];
+ for(const k of relevant)if(errors[k])throw Error(errors[k]);
+ if(relevant.some(k=>loading.has(k)))throw Error('正在读取本地图片。');
+ const bg=pictures.photo;
+ if(!bg){
+  text('从一张场景图开始',100,685,880,66,50,'#475b4d',true,true);
+  text('添加自己的图片后，这里会显示预览。',102,765,880,36,28,'#586b60',false);
+  throw Error('请先选择场景原图。');
+ }
+ const z=Math.max(1080/bg.naturalWidth,1440/bg.naturalHeight);
+ const W=bg.naturalWidth*z,H=bg.naturalHeight*z;
+ ctx.drawImage(bg,(1080-W)/2,(1440-H)/2,W,H);
+ const g=ctx.createLinearGradient(0,800,0,1440);g.addColorStop(0,'rgba(24,18,14,0)');g.addColorStop(.62,'rgba(24,18,14,.65)');g.addColorStop(1,'rgba(24,18,14,.91)');ctx.fillStyle=g;ctx.fillRect(0,800,1080,640);
+ const ink=val('tone')==='night'?'#fffcf1':'#30251c';
+ const logo=pictures.logo;
+ if(logo){
+   const f=Math.min(178/logo.naturalWidth,83/logo.naturalHeight);
+   ctx.drawImage(logo,1008-f*logo.naturalWidth,54,f*logo.naturalWidth,f*logo.naturalHeight);
+ }
+ const lines=val('headline').split(/\r?\n/).filter(t=>t.trim());
+ if(lines.length>2)throw Error('标题请控制在两行内。');
+ text(val('disclosure'),70,102,700,32,24,ink,false);
+ lines.forEach((v,i)=>text(v,68,224+i*110,940,90,55,ink,true,true));
+ text(val('sub'),72,lines.length===2?404:303,930,40,28,ink,false);
+ const qr=useCode?pictures.code:null;
+ if(qr&&(qr.naturalWidth!==qr.naturalHeight||qr.naturalWidth<160||qr.naturalWidth>360))throw Error('请选用 160 至 360 像素的独立方形原码。');
+ const w=useCode?940-(qr?qr.naturalWidth:240)-50:940,amount=sale?val('price'):'';
+ text(val('name'),70,amount?1175:1250,w,65,38,'#fffaf0');
+ text(val('spec'),71,amount?1255:1334,w,38,27,'#fffaf0',false);
+ if(amount)text('¥'+amount,70,1362,w,75,42,'#ffdd9f');
+ if(qr){
+  const n=qr.naturalWidth,x=1002-n,y=1350-n;
+  exactCode(qr,n,x,y);
+  text('长按查看',x,1410,n,30,24,'#fffaf0',false);
+ }
+ if(!val('name')||!lines.length||!val('disclosure'))throw Error('请填写标题、商品名和内容说明。');
+ const words=['headline','name','sub','spec','disclosure'].map(val).join(' ').normalize('NFKC');
+ if(/成本价|毛利|采购价|内部报价|密码|进货价|供货价/.test(words))throw Error('请移除内部信息。');
+ if(/[¥￥$]\s*\d|\d+(?:\.\d+)?\s*元|(?:售价|到手价|价格|仅售)\s*[:为]?\s*\d/.test(words))throw Error('请只在销售版的售价栏填写金额。');
+ if(!sale&&/下单|已上架|有货|现货|长按选购|抢购|扫码购买|立即购买|库存充足|已开售|随拍随发|限时优惠|仅剩\d/.test(words.replace(/\s/g,'')))throw Error('请从预热稿去掉购买或现货承诺。');
+ if((mode==='price'||amount)&&(!/^(0|[1-9]\d{0,6})(\.\d{1,2})?$/.test(amount)||Number(amount)<=0))throw Error('请核实并填写正数售价。');
+ if(useCode&&!qr)throw Error('请先选择同款独立商品码。');
+ if(sale&&!$('verified').checked)throw Error('请先核对商品及当日销售信息。');
+ status.textContent=(z>1.1?'原图分辨率较低，请检查清晰度。':'可保存。')+(qr?'码区像素一致，尚未验证跳转。':'');
+ $('save').disabled=false;status.className='ready';
+ }catch(e){status.textContent=e.message}
+}
+for(const k of ['photo','logo','code'])$(k).addEventListener('change',()=>imageFile(k));
+for(const el of document.querySelectorAll('textarea,select,input:not([type=file])')){
+ el.addEventListener('input',()=>{if(el.id!=='verified')$('verified').checked=false;if(el.id==='mode'&&val('mode')==='teaser'){$('price').value='';$('code').value='';delete pictures.code;delete errors.code;loading.delete('code');versions.code=(versions.code||0)+1}render()});
+}
+$('clear').onclick=()=>{
+ for(const k of ['photo','logo','code']){$(k).value='';versions[k]=(versions[k]||0)+1;delete pictures[k];delete errors[k]}
+ loading.clear();for(const k of ['name','headline','sub','spec','price'])$(k).value='';
+ $('verified').checked=false;$('disclosure').value='广告';$('mode').value='teaser';$('tone').value='day';render();
+};
+$('save').onclick=()=>{
+ render();if($('save').disabled)return;
+ const file=val('name').replace(/[^\p{L}\p{N}_-]/gu,'_').slice(0,55)+'_'+val('mode')+'.png';
+ page.toBlob(blob=>{if(!blob){$('state').textContent='浏览器未能生成文件。';return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)},'image/png');
+};
+render();
+</script>
+</html>
