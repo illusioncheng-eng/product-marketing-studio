@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; connect-src 'none'; form-action 'none'">
+<title>生成导入包 · 商品营销创作中心</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#122d29;font:16px/1.6 system-ui,sans-serif}
+main{width:min(740px,92vw);margin:6vh auto}header{border-top:4px solid #255c4b;padding-top:14px}
+small{color:#396758;letter-spacing:.08em;font-weight:650}h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:.55em 0}
+p{margin:8px 0 20px;color:#46615a}section{border-radius:16px;background:white;padding:clamp(18px,4vw,32px);margin:18px 0}
+h2{font-size:19px;margin:0 0 12px}button,a{background:#175949;color:white;padding:12px 20px;font:inherit;border:0;border-radius:9px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,a:hover{background:#113a32}button:focus-visible,a:focus-visible{outline:3px solid #da8a29;outline-offset:3px}
+#status{font-size:15px;margin:12px 0 0}#links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+#links a{background:#ecf4ef;color:#133c31;font-weight:600}#links a:hover{background:#d3e9dd}
+#links span{display:block;font-size:14px;font-weight:400;color:#35554d;margin-top:4px}
+footer{font-size:14px;color:#48655c}code{overflow-wrap:anywhere}button:disabled{opacity:.55;cursor:default}
+</style>
+<main>
+<header><small>PRODUCT MARKETING STUDIO　/　离线工具</small>
+<h1>生成你的技能导入包</h1>
+<p>无需安装 Python。只在这台电脑上打包，页面不联网。</p></header>
+<section>
+<h2>1　选择刚刚解压的项目文件夹</h2>
+<p>选中同时包含 <code>package.html</code>、<code>LICENSE</code> 和 <code>skills</code> 的那一层。请勿选择桌面或业务资料目录。</p>
+<input type="file" id="folder" webkitdirectory multiple hidden>
+<button id="pick" type="button">选择项目文件夹</button>
+<p id="status" role="status">浏览器可能提示上传文件夹。只读取 5 个指定的技能文件和许可文本，文件不会被发送到服务器。</p>
+</section>
+<section id="ready" hidden>
+<h2>2　按使用方式保存文件</h2>
+<p>一般选通用技能包。如果应用要求直接在 ZIP 根目录找到 SKILL.md，再选根目录版。两种格式只需安装一个。</p>
+<div id="links"></div>
+</section>
+<footer>豆包工程需解压后在开放平台配置。技能不会自动连接商家账号。若浏览器不支持选择文件夹，请在电脑上使用新版 Chrome 或 Edge，或在项目根目录执行 <code>python3 tools/package.py</code>。</footer>
+<noscript>请允许此本地页面运行 JavaScript，或使用上面的 Python 命令。</noscript>
+</main>
+<script>
+"use strict";
+const nameKey="product-marketing-studio", base="skills/"+nameKey+"/";
+const paths=["SKILL.md","references/commands.md","references/playbook.md","scripts/launch.py","assets/poster.html"];
+const utf8=s=>new TextEncoder().encode(s), decode=b=>new TextDecoder("utf-8",{fatal:true}).decode(b);
+const json=data=>utf8(JSON.stringify(data,null,2)+"\n");
+
+// ZIP with stored entries, fixed time, UTF-8 names and no external library.
+function crc32(bytes){
+  let c=0xffffffff;
+  for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}
+  return (c^0xffffffff)>>>0;
+}
+function zip(files){
+  const pieces=[],directory=[];
+  let offset=0,size=0;
+  function record(n,fields){
+    const bytes=new Uint8Array(n), view=new DataView(bytes.buffer);
+    for(const [at,val,width] of fields){
+      if(width===4)view.setUint32(at,val,true);
+      else view.setUint16(at,val,true);
+    }
+    return bytes;
+  }
+  for(const key of Object.keys(files).sort()){
+    const path=utf8(key), data=files[key], n=data.length;
+    const common=[[4,20],[6,2048],[12,0x5c21],[14,crc32(data),4],[18,n,4],[22,n,4],[26,path.length]];
+    const header=record(30,[[0,0x04034b50,4],...common]);
+    const entry=record(46,[[0,0x02014b50,4],[4,0x0314],...common.map(([at,v,w])=>[at+2,v,w]),[38,0x81a40000,4],[42,offset,4]]);
+    pieces.push(header,path,data);directory.push(entry,path);
+    offset+=header.length+path.length+n;size+=entry.length+path.length;
+  }
+  const count=Object.keys(files).length;
+  const end=record(22,[[0,0x06054b50,4],[8,count],[10,count],[12,size,4],[16,offset,4]]);
+  return new Blob([...pieces,...directory,end],{type:"application/zip"});
+}
+async function build(files){
+  const wanted=new Map(paths.map(k=>[base+k,k]));
+  wanted.set("LICENSE","LICENSE.txt");
+  const selected=new Map();
+  let root;
+  for(const f of files){
+    const [folder,...parts]=f.webkitRelativePath.split("/");
+    const key=wanted.get(parts.join("/"));
+    if(!key)continue;
+    if(!folder||(root&&folder!==root)||selected.has(key)||!f.size||f.size>1900000)
+      throw Error("文件存在重复、过大或来源不一致，请重新解压项目。");
+    root=folder;selected.set(key,f);
+  }
+  if(selected.size!==wanted.size)throw Error("未找到完整项目。请选择含 package.html 和 LICENSE 的项目文件夹。");
+  const skill={};
+  for(const [key,f] of selected){
+    const data=new Uint8Array(await f.arrayBuffer());
+    decode(data);skill[key]=data;
+  }
+  const guide=decode(skill["SKILL.md"]).replace(/\r\n/g,"\n");
+  if(!guide.startsWith("---\nname: "+nameKey+"\n")||!guide.includes("\n---\n")||!decode(skill["LICENSE.txt"]).startsWith("MIT License"))
+    throw Error("技能名称或许可证不匹配。请使用完整的原始项目。");
+  const prefix=p=>Object.fromEntries(Object.entries(skill).map(([key,b])=>[p+key,b]));
+  const outputs=[];
+  function add(suffix,title,hint,blob){outputs.push({file:nameKey+suffix,title,hint,blob})}
+  add(".zip","通用技能包 ↓","WorkBuddy 等支持技能的应用",zip(prefix(nameKey+"/")));
+  add("-flat.zip","根目录版 ↓","打开 ZIP 即可看到 SKILL.md",zip(skill));
+  const summary="选品、试算、预热、上架和后续推广。按商品与渠道分别核对营销内容。";
+  const plugin={$schema:"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",name:nameKey,
+    description:summary,extensions:{"com.doubao":{displayName:{zh:"商品营销创作中心"},displayDescription:{zh:summary}}}};
+  for(const scope of ["personal","enterprise"]){
+    const project={publicationType:scope.toUpperCase(),resourceType:"plugin"};
+    add("-doubao-"+scope+".zip",scope==="personal"?"豆包个人工程 ↓":"豆包企业工程 ↓","开放平台插件工程",zip({"plugin.json":json(plugin),"project.json":json(project),...prefix(base)}));
+  }
+  const intro=guide.slice(guide.indexOf("\n---\n")+5).trim().split("## 按任务取用")[0];
+  const usage="\n## 用法\n本次仅使用当前对话提供的资料和已授权的工具。没有联网、出图或持久化能力时，说明限制，不假装已访问商品后台或保存档案。只交付本次所需内容。不要公开、上传、代发或更改销售状态。\n\n";
+  add("-prompt.txt","对话提示词 ↓","复制到普通聊天窗口",new Blob([intro,usage,skill["references/playbook.md"],"\n\n",skill["LICENSE.txt"]],{type:"text/plain;charset=utf-8"}));
+  outputs.push({file:"poster.html",title:"离线排版页 ↓",hint:"打开后可排版并导出海报",blob:new Blob([skill["assets/poster.html"]],{type:"text/html"})});
+  return outputs;
+}
+const byId=id=>document.getElementById(id);
+const folder=byId("folder"),pick=byId("pick"),statusText=byId("status"),links=byId("links"),ready=byId("ready");
+if(!("webkitdirectory" in folder)){pick.disabled=true;statusText.textContent="此浏览器不支持文件夹选择。请参考页面下方的替代方法。"}
+pick.onclick=()=>folder.click();
+folder.onchange=async()=>{
+  if(!folder.files.length)return;
+  pick.disabled=true;ready.hidden=true;
+  for(const a of links.children)URL.revokeObjectURL(a.href);
+  links.replaceChildren();statusText.textContent="正在核对技能文件…";
+  try{
+    const results=await build(folder.files);
+    for(const item of results){
+      const a=document.createElement("a"), hint=document.createElement("span");
+      a.download=item.file;a.href=URL.createObjectURL(item.blob);
+      a.textContent=item.title;hint.textContent=item.hint;a.append(hint);links.append(a);
+    }
+    statusText.textContent="已生成 6 个文件，请在下方选择需要的版本。";
+    ready.hidden=false;
+  }catch(error){statusText.textContent=error.message||"读取失败，请选择完整的项目文件夹。"}
+  finally{folder.value="";pick.disabled=false}
+};
+</script>
+</html>
