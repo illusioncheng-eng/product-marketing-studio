@@ -1,0 +1,20 @@
+# Only the release sources and tests are intended for Git.
+*
+!.gitignore
+!LICENSE
+!README.md
+!skills/
+!skills/product-marketing-studio/
+!skills/product-marketing-studio/SKILL.md
+!skills/product-marketing-studio/references/
+!skills/product-marketing-studio/references/playbook.md
+!skills/product-marketing-studio/references/commands.md
+!skills/product-marketing-studio/scripts/
+!skills/product-marketing-studio/scripts/launch.py
+!skills/product-marketing-studio/assets/
+!skills/product-marketing-studio/assets/poster.html
+!tools/
+!tools/package.py
+!tests/
+!tests/test_launch.py
+!tests/test_poster.mjs
